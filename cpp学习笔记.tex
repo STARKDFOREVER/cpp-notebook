@@ -1,0 +1,2155 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[UTF8]{ctex}   % 支持中文
+\usepackage{geometry}
+\geometry{left=2.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm}
+\usepackage{xcolor}       % 颜色标记
+\usepackage{enumitem}     % 列表样式
+\usepackage{listings}     % 代码展示
+\lstset{
+    basicstyle=\ttfamily,
+    keywordstyle=\color{blue},
+    commentstyle=\color{green!60!black},
+    breaklines=true,
+    columns=flexible,
+    tabsize=4
+}
+
+\title{C++ 学习笔记}
+\author{StarkD}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{enumerate}[leftmargin=*, labelsep=0.5em]
+
+% 1. 注释格式
+\item \textbf{注释格式}  
+  单行注释用双斜杠//，多行注释用/* */.  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 注释不可嵌套（多行注释内不能再包含 /* */，但单行注释可以出现在多行注释内）。
+    \item 条件编译中常用 \#if 0 ... \#endif 临时屏蔽代码块，比注释更安全。
+    \item 代码中应注重自解释，避免无意义注释；TODO、FIXME 等标记可配合工具管理。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+// 单行注释
+int a = 10; // 定义变量
+
+/* 多行注释
+   可以跨行 */
+int b = 20;
+
+#if 0
+   这段代码被屏蔽，不会编译
+   int c = 30;
+#endif
+  \end{lstlisting}
+
+% 2. 变量与常量
+\item \textbf{变量与常量}  
+  变量给一段指定的内存空间命名并储存数据；常量用于记录不可更改的数据。  
+  定义常量的两种方式：1.\#define 常量名 常量值 2.const 数据类型 常量名 = 常量值。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item \#define 是预处理器宏，不做类型检查，只是简单文本替换，易产生错误（如宏参数无括号）。
+    \item const 常量有类型，编译期检查，作用域遵循作用域规则，更安全。
+    \item C++11 引入 constexpr，用于声明真正的编译期常量，可用于数组大小等场景。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#define PI 3.14        // 宏常量
+const int MAX = 100;    // const常量
+constexpr int SIZE = 10; // C++11常量表达式
+
+int main() {
+    int age = 18;       // 变量
+    age = 20;           // 可修改
+    // MAX = 200;       // 错误，常量不可修改
+    return 0;
+}
+  \end{lstlisting}
+
+% 3. sizeof 关键字
+\item \textbf{sizeof 关键字}  
+  sizeof 可以统计数据类型所占用内存空间大小，语法：sizeof（变量名/数据类型）。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item sizeof 对数组名得到整个数组的字节数；对指针得到指针本身大小（与平台相关）。
+    \item sizeof 不会对表达式求值，如 sizeof(a++) 不会改变 a 的值。
+    \item 空类（无成员）通常占 1 字节，以保证每个对象有独立地址。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+class Empty {};
+
+int main() {
+    int a = 10;
+    int arr[5] = {1,2,3,4,5};
+    int *p = arr;
+
+    cout << sizeof(int) << endl;      // 4
+    cout << sizeof(a) << endl;         // 4
+    cout << sizeof(arr) << endl;       // 20 (5*4)
+    cout << sizeof(p) << endl;         // 8 (64位系统)
+    cout << sizeof(Empty) << endl;     // 1
+
+    int b = 1;
+    sizeof(b++);                        // 不会执行b++
+    cout << b << endl;                   // 仍输出1
+    return 0;
+}
+  \end{lstlisting}
+
+% 4. float 类型
+\item \textbf{float 类型}  
+  默认情况下，定义 float 后给该变量赋值时会转化为双精度类型，要想保持单精度需在数值后加上 f。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 浮点字面量如 3.14 是 double 类型，float f = 3.14f; 才为 float。
+    \item 浮点数精度有限，判断相等应使用差值小于 epsilon，而非直接 ==。
+    \item 科学计数法：1.2e3f 表示 float 型 1200.0。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+#include <cmath>
+using namespace std;
+
+int main() {
+    float f1 = 3.14;      // 字面量3.14是double，可能警告
+    float f2 = 3.14f;     // 正确，float类型
+    double d = 3.14;
+
+    // 浮点数比较
+    float a = 0.1f;
+    float b = 0.2f;
+    float sum = a + b;
+    const float EPS = 1e-6;
+    if (fabs(sum - 0.3f) < EPS) {
+        cout << "相等" << endl;
+    }
+
+    // 科学计数法
+    float f3 = 1.2e3f;     // 1200.0
+    return 0;
+}
+  \end{lstlisting}
+
+% 5. 字符型变量
+\item \textbf{字符型变量}  
+  C 和 C++ 中字符型变量只占用 1 个字节，字符型变量将对应的 ASCII 码存入到内存中。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item char 默认是 signed 还是 unsigned 由编译器决定，若需明确可用 signed char 或 unsigned char。
+    \item 存放 ASCII 范围 0~127 没问题，但扩展 ASCII 可能超过 127，用 unsigned char 更安全。
+    \item 宽字符 wchar\_t 用于 Unicode，占 2 或 4 字节；C++11 新增 char16\_t, char32\_t。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+int main() {
+    char ch = 'A';
+    cout << ch << endl;          // 输出 A
+    cout << (int)ch << endl;     // 输出 65
+
+    // 转义字符
+    char newline = '\n';
+    char tab = '\t';
+
+    // 宽字符
+    wchar_t wch = L'中';
+    wcout << wch << endl;
+    return 0;
+}
+  \end{lstlisting}
+
+% 6. 字符串
+\item \textbf{字符串}  
+  C 语言字符串：char 变量名[ ] = “字符串值”；C++ 字符串：string 变量名 = “字符串值”。  
+  使用字符串 string 时需包含头文件 \#include<string>。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item C 风格字符串以 '\0' 结尾，操作需谨慎防止越界。
+    \item string 类自动管理内存，支持 + 拼接、比较、查找等操作，更安全便捷。
+    \item 原始字符串字面量 R"(...)" 可避免转义，如路径 R"(C:\test\file.txt)"。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+#include <string>
+using namespace std;
+
+int main() {
+    // C风格
+    char str1[] = "hello";
+    char str2[20] = "world";
+    // strcat(str1, str2); 可能溢出
+
+    // C++ string
+    string s1 = "hello";
+    string s2 = "world";
+    string s3 = s1 + " " + s2;
+    cout << s3 << endl;          // hello world
+
+    // 原始字符串
+    string path = R"(C:\Program Files\test)";
+    cout << path << endl;
+    return 0;
+}
+  \end{lstlisting}
+
+% 7. bool 类型
+\item \textbf{bool 类型}  
+  bool 类型只占用 1 个字节，可赋值 true（真值）和 false（假值），0 为假，非 0 为真。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item bool 与整数隐式转换：0 变 false，非 0 变 true；反之 true 变 1，false 变 0。
+    \item 使用 std::boolalpha 可让 cout 输出 true/false 而非 1/0。
+    \item 逻辑运算返回 bool 值，但关系运算符如 > 返回 bool。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+int main() {
+    bool flag = true;
+    cout << flag << endl;          // 输出 1
+    cout << boolalpha << flag << endl; // 输出 true
+
+    flag = 100;                     // 非0转为true
+    cout << flag << endl;           // 输出 1
+
+    int a = 5, b = 10;
+    bool result = (a > b);           // false
+    cout << result << endl;          // 0
+    return 0;
+}
+  \end{lstlisting}
+
+% 8. 除法和取模
+\item \textbf{除法和取模}  
+  两数相除除数不为 0，自然在取模 \% 运算中也不行，两个小数间不可取模。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 整数除法向零取整（C++11 前依赖实现，C++11 规定向零取整）。
+    \item 取模运算结果符号与被除数相同（C++11 前可能不同，C++11 规定：a \% b 结果满足 (a/b)*b + a\%b == a）。
+    \item 浮点数取模可使用 fmod 函数（\<cmath\>）。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+#include <cmath>
+using namespace std;
+
+int main() {
+    int a = 10, b = 3;
+    cout << a / b << endl;       // 3 (向零取整)
+    cout << a % b << endl;       // 1
+
+    // 负数除法与取模
+    cout << (-10) / 3 << endl;   // -3 (C++11 向零取整)
+    cout << (-10) % 3 << endl;   // -1 (满足等式)
+
+    // 浮点数取模
+    double x = 5.7, y = 2.3;
+    cout << fmod(x, y) << endl;  // 1.1
+    return 0;
+}
+  \end{lstlisting}
+
+% 9. switch 语句
+\item \textbf{switch 语句}  
+  switch 判断 case 只能为整型或字符型。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item case 后必须是常量表达式，不能是变量。
+    \item 若无 break，会继续执行后续 case（穿透），有时可故意利用，但需注释说明。
+    \item C++11 开始可以 switch 枚举类型，且编译器可警告未处理所有枚举值。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+enum Color { RED, GREEN, BLUE };
+
+int main() {
+    int num = 2;
+    switch(num) {
+        case 1:
+            cout << "one" << endl;
+            break;
+        case 2:
+            cout << "two" << endl;  // 输出 two，无break则穿透
+            // 故意不写break，继续向下
+        case 3:
+            cout << "three" << endl; // 也会执行
+            break;
+        default:
+            cout << "other" << endl;
+    }
+
+    Color c = GREEN;
+    switch(c) {
+        case RED:   cout << "red"; break;
+        case GREEN: cout << "green"; break;
+        case BLUE:  cout << "blue"; break;
+    }
+    return 0;
+}
+  \end{lstlisting}
+
+% 10. 随机数
+\item \textbf{随机数}  
+  rand() \% n 可以用来生成从 0 到 n-1 的随机数。设置随机数种子语法：srand((unsigned int)time(NULL))，同时需要调用头文件 \#include<ctime>。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item rand() 生成范围 0~RAND\_MAX，质量较低，周期短，不宜用于安全或统计模拟。
+    \item 推荐使用 C++11 \<random\> 库：std::default\_random\_engine 搭配分布类（如 uniform\_int\_distribution）。
+    \item 种子只需设置一次，通常在程序入口处设置。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+#include <cstdlib>
+#include <ctime>
+#include <random>
+using namespace std;
+
+int main() {
+    // 传统方法
+    srand((unsigned int)time(NULL));
+    for(int i=0; i<5; ++i)
+        cout << rand() % 10 << " ";   // 0-9
+    cout << endl;
+
+    // C++11 随机数
+    default_random_engine e(time(nullptr));
+    uniform_int_distribution<int> dist(0,9);
+    for(int i=0; i<5; ++i)
+        cout << dist(e) << " ";
+    cout << endl;
+    return 0;
+}
+  \end{lstlisting}
+
+% 11. goto 语句
+\item \textbf{goto 语句}  
+  goto 语句可以无条件跳转，语法：goto 标记。若标记名称存在，执行到 goto 语句时会跳转到标记的位置。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item goto 容易破坏程序结构，应尽量避免；多层循环跳出可用 goto 简化，但也可用函数封装、异常等。
+    \item 不可跳过变量初始化语句（除非跳转不进入该变量作用域）。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+int main() {
+    int i = 0;
+loop:
+    if(i < 5) {
+        cout << i << " ";
+        ++i;
+        goto loop;          // 跳回loop
+    }
+    cout << endl;
+
+    // 跳出多层循环
+    for(int x=0; x<3; ++x) {
+        for(int y=0; y<3; ++y) {
+            if(x==1 && y==1)
+                goto exit;   // 直接跳出两层
+            cout << x << "," << y << " ";
+        }
+    }
+exit:
+    cout << "exited" << endl;
+    return 0;
+}
+  \end{lstlisting}
+
+% 12. 数组
+\item \textbf{数组}  
+  数组存放相同类型数据元素，由连续的内存位置组成，下标从 0 开始索引。  
+  一维数组名称可以统计整个数组在内存中的长度 sizeof(arr)，从而可以计算数组的长度 int len = sizeof(arr)/sizeof(arr[0])；也可用于获取数组在内存中的首地址 (int)&arr[0]（但地址强转可能丢失信息）。  
+  数组名是常量，不可赋值。二维数组定义方式：数据类型 数组名[行数][列数]。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 数组名在表达式中通常退化为指向首元素的指针，但 sizeof(数组名) 和 &数组名 例外。
+    \item 数组初始化时，若提供初始值少于元素个数，剩余元素被零初始化（内置类型为0）。
+    \item 数组越界访问不会编译报错，但运行时可能破坏其他数据或崩溃，需格外小心。
+    \item 二维数组内存布局是行优先（row-major），即先存第一行所有列，再第二行...
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+int main() {
+    // 一维数组
+    int arr[5] = {1,2,3};          // 剩余元素0
+    int len = sizeof(arr)/sizeof(arr[0]);
+    for(int i=0; i<len; ++i)
+        cout << arr[i] << " ";      // 1 2 3 0 0
+    cout << endl;
+
+    // 数组名是常量
+    // arr = nullptr;               // 错误
+
+    // 二维数组
+    int mat[2][3] = {{1,2,3},{4,5,6}};
+    for(int i=0; i<2; ++i) {
+        for(int j=0; j<3; ++j)
+            cout << mat[i][j] << " ";
+        cout << endl;
+    }
+    return 0;
+}
+  \end{lstlisting}
+
+% 13. 函数（基础）
+\item \textbf{函数（基础）}  
+  值传递是指函数调用时实参将数值传入给形参，值传递时，若形参发生改变，并不会影响实参。  
+  函数声明提前告知编译器函数的存在，函数声明可以有多次，但函数定义只能有一次。  
+  函数分文件编写共 4 个步骤：1.创建 .h 头文件 2.创建 .cpp 源文件 3.头文件中写函数声明 4.源文件中写函数定义。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 内联函数（inline）建议编译器将函数体直接展开，避免调用开销，但只是建议。
+    \item 函数重载已在后文详述，注意重载与默认参数可能引起二义性。
+    \item 函数定义必须唯一，但声明可多次；头文件应包含守卫（\#pragma once 或 \#ifndef）防止重复包含。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+// 函数声明
+void func(int a);
+
+// 值传递示例
+void swap(int x, int y) {
+    int temp = x;
+    x = y;
+    y = temp;
+}
+
+int main() {
+    int a = 10, b = 20;
+    swap(a, b);                // 值传递，a,b不变
+    cout << a << " " << b << endl; // 10 20
+
+    func(5);
+    return 0;
+}
+
+// 函数定义
+void func(int a) {
+    cout << a << endl;
+}
+  \end{lstlisting}
+
+% 14. 指针基础
+\item \textbf{指针基础}  
+  可以通过指针间接访问内存，内存编号从 0 开始，用十六进制数字表示，可利用指针变量保存地址。定义语法：数据类型 * 变量名。  
+  * 指针变量名 称为解引用，可获取存储数据内容。  
+  在 32 位操作系统下指针变量占 4 个字节，在 64 位操作系统下指针变量占 8 个字节。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 指针的算术运算：p + 1 移动 sizeof(类型) 个字节。
+    \item void* 指针可以存放任意类型地址，但不能直接解引用，需先强制转换。
+    \item 现代 C++ 推荐用 nullptr（C++11）表示空指针，而非 NULL（可能被定义为整数 0，引起重载歧义）。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+int main() {
+    int num = 10;
+    int *p = &num;          // 指针保存num的地址
+    cout << p << endl;      // 输出地址，如 0x7ffc...
+    cout << *p << endl;     // 解引用，输出 10
+
+    *p = 20;                // 通过指针修改num
+    cout << num << endl;    // 20
+
+    // 指针算术
+    int arr[3] = {1,2,3};
+    int *q = arr;
+    cout << *(q+1) << endl; // 2
+
+    // void* 指针
+    void* vp = &num;
+    // cout << *vp << endl; // 错误，不能解引用void*
+    cout << *(int*)vp << endl; // 强制转换后解引用
+
+    // nullptr
+    int* r = nullptr;
+    // *r = 10;              // 运行时错误（解引用空指针）
+    return 0;
+}
+  \end{lstlisting}
+
+% 15. 空指针与野指针
+\item \textbf{空指针与野指针}  
+  空指针是指针变量指向内存中编号为 0 的空间，用于初始化指针变量，其指向的内存不可访问 int * p = NULL；0~255 之间的内存编号是系统占用的，不可以访问。  
+  野指针是指针变量指向非法的内存空间。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 解引用空指针或野指针导致未定义行为（通常程序崩溃）。
+    \item 野指针成因：指针未初始化、指向已释放的内存（悬挂指针）、超出作用域。
+    \item 释放内存后应将指针置为 nullptr，避免误用。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+int main() {
+    int* p1 = nullptr;      // 空指针
+    // *p1 = 10;            // 危险！解引用空指针
+
+    int* p2;                // 未初始化，野指针
+    // *p2 = 20;            // 危险！
+
+    int* p3 = new int(10);
+    delete p3;
+    // p3 = nullptr;        // 最好置空，避免野指针
+    // *p3 = 30;            // 危险！p3已经是野指针
+
+    return 0;
+}
+  \end{lstlisting}
+
+% 16. const 修饰指针
+\item \textbf{const 修饰指针}  
+  const 修饰指针有 3 种情况：  
+  1. const 修饰指针（常量指针）：const 数据类型 * 指针变量名 → 指针的指向可以修改，但指向的值不可修改。  
+  2. const 修饰常量（指针常量）：数据类型 * const 指针变量名 → 指针的指向不可修改，但指向的值可以修改。  
+  3. const 既修饰常量又修饰指针：const 数据类型 * const 指针变量名 → 指向和值都不可修改。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 记忆法：const 在 * 左边修饰的是指向的对象为常量，const 在 * 右边修饰的是指针本身为常量。
+    \item 顶层 const（指针本身 const）与底层 const（指向的对象 const）在类型推导和重载中有区别。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+int main() {
+    int a = 10, b = 20;
+
+    // 1. 常量指针 (指向常量的指针)
+    const int* p1 = &a;
+    // *p1 = 30;           // 错误，不能修改指向的值
+    p1 = &b;               // 可以修改指向
+
+    // 2. 指针常量 (指针本身是常量)
+    int* const p2 = &a;
+    *p2 = 30;              // 可以修改值
+    // p2 = &b;            // 错误，不能修改指向
+
+    // 3. 两者都const
+    const int* const p3 = &a;
+    // *p3 = 40;           // 错误
+    // p3 = &b;            // 错误
+
+    return 0;
+}
+  \end{lstlisting}
+
+% 17. 地址传递
+\item \textbf{地址传递}  
+  地址传递是指利用指针作为函数参数，可以修改实参的值，与值传递不同。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 引用传递（见后）可达到类似效果，但语法更自然，且不能改变指向。
+    \item 用指针传递时，需确保指针有效且不越界。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+void swap(int* x, int* y) {
+    int temp = *x;
+    *x = *y;
+    *y = temp;
+}
+
+int main() {
+    int a = 10, b = 20;
+    swap(&a, &b);          // 地址传递，交换成功
+    cout << a << " " << b << endl; // 20 10
+    return 0;
+}
+  \end{lstlisting}
+
+% 18. 结构体基础
+\item \textbf{结构体基础}  
+  结构体属于用户自定义的数据类型，允许用户存储不同的数据类型。语法：struct 结构体名 {结构体成员列表}。  
+  通过结构体创建变量的方式有 3 种：  
+  1. struct 结构体名 变量名  
+  2. struct 结构体名 变量名 = {成员1值, 成员2值, …}  
+  3. 定义结构体时顺便创建变量  
+  C++ 中在创建结构体变量时关键字 struct 可以省略，但在定义时不可省略。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 内存对齐：结构体成员可能按自然边界对齐，可用 \#pragma pack 或 alignas 控制。
+    \item 位域（bit field）可指定成员占用的位数，节省空间，但效率较低。
+    \item struct 与 class 的唯一区别是默认访问权限：struct 默认 public，class 默认 private。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+struct Student {
+    string name;
+    int age;
+    float score;
+} s3;  // 方式3：定义时创建变量
+
+int main() {
+    // 方式1
+    struct Student s1;       // struct可省略
+    s1.name = "Tom";
+    s1.age = 18;
+    s1.score = 90.5;
+
+    // 方式2
+    Student s2 = {"Jerry", 19, 88.5};
+
+    cout << s1.name << " " << s1.age << endl;
+    cout << s2.name << " " << s2.age << endl;
+
+    // 内存对齐示例
+    struct S {
+        char c;
+        int i;
+    };
+    cout << sizeof(S) << endl;   // 通常8 (对齐到4的倍数)
+    return 0;
+}
+  \end{lstlisting}
+
+% 19. 结构体数组
+\item \textbf{结构体数组}  
+  将自定义的结构体放入到数组中方便维护。语法：struct 结构体名 数组名[数组元素个数] = {{},…,{}}。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 与普通数组类似，可通过下标访问每个结构体元素。
+    \item 初始化时可省略内部花括号，只要按顺序提供足够初始值即可。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+struct Point {
+    int x;
+    int y;
+};
+
+int main() {
+    Point pts[3] = {{1,2}, {3,4}, {5,6}};  // 完全初始化
+    // 或者 pts[3] = {1,2,3,4,5,6}; 也可，但可读性差
+
+    for(int i=0; i<3; ++i) {
+        cout << pts[i].x << "," << pts[i].y << endl;
+    }
+
+    // 部分初始化，剩余元素零初始化
+    Point pts2[3] = {{1,2}};  // pts2[0]={1,2}, pts2[1]={0,0}, pts2[2]={0,0}
+    return 0;
+}
+  \end{lstlisting}
+
+% 20. 结构体指针
+\item \textbf{结构体指针}  
+  结构体指针访问结构体中的成员，利用操作符 -> 可以通过结构体指针访问结构体属性。语法：指针变量名 -> 属性名。  
+  通过指针指向结构体变量语法：struct 结构体名 * 指针变量名 = \& 结构体变量名。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 箭头操作符相当于解引用后访问成员：(*p).member 等价于 p->member。
+    \item 使用结构体指针作为函数参数可避免拷贝整个结构体，提高效率（但需注意 const 保护）。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+struct Person {
+    string name;
+    int age;
+};
+
+void printPerson(const Person* p) { // 用指针避免拷贝
+    cout << p->name << ", " << p->age << endl;
+}
+
+int main() {
+    Person p = {"Alice", 25};
+    Person* ptr = &p;
+
+    // 两种访问方式
+    cout << (*ptr).name << endl;   // 解引用后点
+    cout << ptr->name << endl;      // 箭头
+
+    printPerson(ptr);
+    return 0;
+}
+  \end{lstlisting}
+
+% 21. 结构体嵌套与 const 保护
+\item \textbf{结构体嵌套与 const 保护}  
+  结构体嵌套结构体，结构体中的成员可以是另一个结构体。  
+  将结构体作为参数向函数中传递，传递方式有两种：值传递和地址传递。  
+  结构体中使用 const 防止误操作，将函数中的形参改为指针可以减少内存空间，而且不会复制新的副本。  
+  语法：const 结构体名 * 指针变量名 → 一旦有修改的操作就会报错，从而防止误操作。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 嵌套结构体时，初始化需要多层花括号，或者使用统一的初始化列表。
+    \item 若函数内只需读取结构体，应传 const 指针或 const 引用，既高效又安全。
+    \item 当结构体包含指针成员时，浅拷贝（默认拷贝）可能导致多个对象指向同一内存，需注意深拷贝。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+struct Date {
+    int year, month, day;
+};
+
+struct Student {
+    string name;
+    Date birthday;       // 嵌套
+};
+
+void printStudent(const Student* s) {
+    cout << s->name << ": "
+         << s->birthday.year << "-"
+         << s->birthday.month << "-"
+         << s->birthday.day << endl;
+    // s->name = "xxx";  // 错误，const保护
+}
+
+int main() {
+    Student s = {"Tom", {2000, 5, 10}};  // 嵌套初始化
+    printStudent(&s);
+    return 0;
+}
+  \end{lstlisting}
+
+% 22. 数组作为函数参数
+\item \textbf{数组作为函数参数}  
+  将数组首地址传入形参在函数定义时有 2 种写法：  
+  1. 数据类型 * 数组名  
+  2. 数据类型 数组名[ ]  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 两种写法本质相同，都接收指针，因此数组大小信息丢失，通常需额外传入数组长度。
+    \item 对于多维数组，除第一维外所有维度必须指定，如 void func(int arr[][4])。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+// 两种写法等价
+void printArray1(int* arr, int len) {
+    for(int i=0; i<len; ++i)
+        cout << arr[i] << " ";
+    cout << endl;
+}
+
+void printArray2(int arr[], int len) {
+    for(int i=0; i<len; ++i)
+        cout << arr[i] << " ";
+    cout << endl;
+}
+
+// 二维数组必须指定列数
+void printMatrix(int mat[][3], int rows) {
+    for(int i=0; i<rows; ++i) {
+        for(int j=0; j<3; ++j)
+            cout << mat[i][j] << " ";
+        cout << endl;
+    }
+}
+
+int main() {
+    int a[] = {1,2,3,4,5};
+    printArray1(a, 5);
+    printArray2(a, 5);
+
+    int mat[2][3] = {{1,2,3},{4,5,6}};
+    printMatrix(mat, 2);
+    return 0;
+}
+  \end{lstlisting}
+
+% 23. 内存四区概述
+\item \textbf{内存四区概述}  
+  C++ 程序在执行时，将内存大方向划分为 4 个区域：  
+  1. 代码区：存放函数体的二进制代码，由操作系统进行管理。  
+  2. 全局区：存放全局变量和静态变量以及常量。  
+  3. 栈区：由编译器自动分配释放，存放函数的参数值、局部变量等。  
+  4. 堆区：由程序员分配和释放，若程序员不释放，程序结束时由操作系统回收。  
+  内存四区意义：不同区域存放的数据，赋予不同生命周期，使编程更为灵活。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 栈区内存自动管理，但大小有限（通常几 MB），递归过深或分配大局部变量会导致栈溢出。
+    \item 堆区需手动管理，容易出现内存泄漏、悬挂指针等问题。
+    \item 常量区（位于全局区内）通常只读，修改字符串常量（如 char* p = "hello"; p[0]='H';）会导致未定义行为。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+int g_val = 10;          // 全局区
+static int s_val = 20;   // 静态变量，全局区
+const int c_val = 30;    // 常量，全局区（取决于编译器）
+
+int main() {
+    int l_val = 40;      // 栈区
+    int* p = new int(50); // 堆区
+    char* str = "hello";  // 字符串常量在常量区
+    // str[0] = 'H';      // 错误，常量区只读
+
+    delete p;
+    return 0;
+}
+  \end{lstlisting}
+
+% 24. 程序运行前：代码区和全局区
+\item \textbf{程序运行前：代码区和全局区}  
+  程序编译后生成 .exe 可执行程序，未执行该程序前分为两个区域：代码区和全局区。  
+  代码区：存放 CPU 执行的机器指令；代码区是共享的，共享的目的是对于被频繁执行的程序，只需在内存中有一份代码即可；代码区是只读的，只读的原因是防止程序意外修改指令。  
+  全局区：存放全局变量和静态变量；全局区包含了常量区，字符串常量和其他常量也存放于此；该区域的数据在程序结束后由操作系统释放。  
+  写在函数体内的为局部变量（包括 main 函数），在函数体外的属于全局变量。  
+  在普通变量前面加上 static，属于静态变量。  
+  常量分为字符串常量（由双引号“”所夹的部分）和由 const 修饰的变量（又分为 const 修饰的全局变量和 const 修饰的局部变量）。  
+  const 修饰的全局变量称为全局常量，const 修饰的局部变量称为局部常量。  
+  局部变量和局部常量不在全局区中，字符串常量和全局常量在全局区中。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 全局变量和静态变量若未初始化，会被放在 BSS 段（属于全局区的一部分），程序启动时清零。
+    \item 字符串常量通常存储在只读数据段，相同内容的字符串常量可能合并为一个（取决于编译器）。
+    \item 局部常量（const 局部变量）存储在栈区，可通过指针修改（但会导致未定义行为），现代编译器可能优化。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+int g1;                 // 未初始化，BSS段
+int g2 = 10;            // 已初始化，数据段
+static int s1;          // 静态未初始化，BSS
+static int s2 = 20;     // 静态已初始化，数据段
+const int cg = 30;      // 全局常量，通常数据段（只读）
+
+int main() {
+    int l1;             // 栈区，未初始化（随机值）
+    const int lc = 40;  // 局部常量，栈区
+    char* str = "hello"; // 字符串常量在常量区
+    cout << "g1: " << g1 << endl;   // 0 (BSS清零)
+    return 0;
+}
+  \end{lstlisting}
+
+% 25. 栈区和堆区
+\item \textbf{栈区和堆区}  
+  栈区和堆区在程序运行后产生。  
+  栈区由编译器自动分配释放，存放函数的参数值、局部变量等，形参数据也会放在栈区。  
+  注意：不要返回局部变量的地址，栈区开辟的数据由编译器自动释放，第一次编译器会保留，第二次开始不会保留。  
+  堆区由程序员分配释放，若程序员不释放，程序结束时由操作系统回收。  
+  在 C++ 中主要利用 new 在堆区开辟内存，语法：数据类型 * 指针变量名 = new 数据类型(初始值)；利用 new 创建的数据，会返回该数据对应的类型的指针。  
+  堆区开辟的数据由程序员手动开辟、手动释放，释放利用操作符 delete，语法：delete 地址指针，用于释放堆区数据，内存释放后再次访问就是非法操作，会报错。  
+  在堆区利用 new 开辟数组，语法：数据类型 * 数组名 = new 数据类型[数组长度]；new 会返回数组首元素地址。  
+  在堆区释放数组要加 [ ]，语法：delete[ ] 数组名。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item new 和 delete 是运算符，底层调用 malloc/free，但会调用构造函数和析构函数。
+    \item 必须配对使用 new[] 和 delete[]，否则可能导致内存泄漏或未定义行为。
+    \item 堆上分配的内存若忘记释放，程序退出时操作系统回收，但长期运行的程序会内存泄漏。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+int* func() {
+    int a = 10;         // 栈区
+    return &a;          // 危险！返回局部变量地址
+}
+
+int main() {
+    // 堆区分配
+    int* p = new int(10);        // 单个变量
+    cout << *p << endl;
+    delete p;                    // 释放
+
+    int* arr = new int[5];       // 数组
+    for(int i=0; i<5; ++i)
+        arr[i] = i;
+    delete[] arr;                // 释放数组
+
+    // 错误示例
+    int* q = func();             // q成为野指针
+    // cout << *q << endl;       // 未定义行为
+
+    return 0;
+}
+  \end{lstlisting}
+
+% 26. 引用
+\item \textbf{引用}  
+  引用给变量起别名，语法：数据类型 \&别名 = 原名。  
+  引用注意事项：引用必须初始化，引用在初始化后不可以改变。  
+  函数传参时，可以利用引用的技术让形参修饰实参，从而可以简化指针修改实参。  
+  引用是可以作为函数的返回值存在的，注意：不要返回局部变量引用。  
+  用法：函数调用时可以作为左值。  
+  引用的本质在 C++ 内部实现是一个指针常量。  
+  常量引用主要用来修饰形参，防止误操作。在函数形参列表中，可以加 const 修饰形参，防止形参改变实参。  
+  引用必须引用一块合法的内存空间 {数据类型 \& 变量名 = 数值;} 为非法操作，但 {const 数据类型 \& 变量名 = 数值;} 合法。这是因为编译器将该语句改写为 {数据类型 temp = 数值；const 数据类型 \& 别名 = temp;}，但加入 const 之后该变量变为只读，不可修改。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 引用不是对象，没有地址，不能定义引用的引用，也不能有引用数组。
+    \item 左值引用只能绑定左值，右值引用（\&\&）可绑定临时对象，用于移动语义。
+    \item 引用折叠规则在模板和 auto 推导中产生左值引用或右值引用。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+void swap(int& a, int& b) {   // 引用传参
+    int temp = a;
+    a = b;
+    b = temp;
+}
+
+int& returnRef(int& a) {      // 返回引用
+    return a;                 // 可以，a是引用参数，非局部
+}
+
+int main() {
+    int x = 10;
+    int& ref = x;             // ref是x的引用
+    ref = 20;
+    cout << x << endl;        // 20
+
+    int y = 30;
+    swap(x, y);               // 交换成功
+    cout << x << " " << y << endl;
+
+    // 常量引用绑定临时
+    const int& cr = 100;      // 合法，编译器生成临时
+    // int& r = 100;          // 错误
+
+    return 0;
+}
+  \end{lstlisting}
+
+% 27. 默认参数
+\item \textbf{默认参数}  
+  在 C++ 中，函数的形参列表中的形参是可以有默认值的。  
+  语法：返回值类型 函数名（参数 = 默认值）{ }。  
+  如果自身传入数据给参数，则用传入数据，若没有则用默认值。  
+  注意：若某个位置已经有了参数，那么从这个位置往后的参数都要有默认值。  
+  若函数声明有默认参数，函数实现就不能有默认参数，即声明和定义只能有一个有默认参数。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 默认参数通常放在声明中，定义处不写默认值，避免重复。
+    \item 默认参数可以是函数调用、常量等，但必须在编译时可确定。
+    \item 默认参数可能导致函数重载二义性，如 void f(int); void f(int, int=0); 调用 f(10) 时无法区分。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+void print(int a, int b = 10, int c = 20) { // 默认参数从右向左
+    cout << a << " " << b << " " << c << endl;
+}
+
+// 声明与定义只能一处有默认
+void func(int x, int y = 5);   // 声明有默认
+
+void func(int x, int y) {      // 定义不能重复默认
+    cout << x+y << endl;
+}
+
+int main() {
+    print(1);          // 输出 1 10 20
+    print(1,2);        // 输出 1 2 20
+    print(1,2,3);      // 输出 1 2 3
+
+    func(3);           // 输出 8
+    return 0;
+}
+  \end{lstlisting}
+
+% 28. 占位参数
+\item \textbf{占位参数}  
+  C++ 中函数的形参列表里可以有占位参数，用来占位，调用函数时若该位置无默认参数则必须填补该占位参数。  
+  语法：返回值类型 函数名（数据类型）{ }。  
+  占位参数可以有默认值，函数调用时占位参数必须传值。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 占位参数一般用于运算符重载（如后置 ++ 需要一个 int 占位），或未来扩展接口。
+    \item 如果占位参数没有默认值，调用时必须提供一个值，但函数体内可以不使用它。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+void func(int a, int) {    // 第二个int是占位参数
+    cout << "a = " << a << endl;
+}
+
+void func2(int a, int = 0) { // 占位参数有默认值
+    cout << "a = " << a << endl;
+}
+
+int main() {
+    func(10, 20);          // 必须传第二个参数
+    func2(10);             // 默认第二个参数为0
+    func2(10, 30);         // 也可以传
+    return 0;
+}
+  \end{lstlisting}
+
+% 29. 函数重载
+\item \textbf{函数重载}  
+  函数重载作用：函数名可以相同，提高复用性。  
+  满足条件：  
+  1. 同一个作用域下  
+  2. 函数名称相同  
+  3. 函数参数类型不同或个数不同或顺序不同  
+  注意：函数的返回值不可以作为函数重载的条件。  
+  函数重载时若引用作为形参，以下情况可以实现重载：  
+  1. 返回值类型 函数名（数据类型 \& 变量名）  
+  2. 返回值类型 函数名（const 数据类型 \& 变量名）  
+  在这种情况下调用函数时，若实参为变量名，则调用第 1 种情况；若实参为常数值时，则调用第 2 种情况。  
+  函数重载遇到默认值时会出现二义性，例如：  
+  1. void function(int a, int b = 10)  
+  2. void function(int a)  
+  在调用时输入 function(10) 时会出现编译器无法判断选择调用第几种情况。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 重载解析过程：编译器根据实参寻找最佳匹配，包括标准转换、提升等。
+    \item 注意 const 成员函数也可以重载（用于 const 对象调用 const 版本）。
+    \item extern "C" 可以禁止重载，用于与 C 代码链接。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+void print(int a) {
+    cout << "int: " << a << endl;
+}
+
+void print(double a) {
+    cout << "double: " << a << endl;
+}
+
+void print(int a, int b) {
+    cout << "two ints: " << a << "," << b << endl;
+}
+
+// 引用重载
+void fun(int& a) {
+    cout << "int&" << endl;
+}
+
+void fun(const int& a) {
+    cout << "const int&" << endl;
+}
+
+int main() {
+    print(10);           // int
+    print(3.14);         // double
+    print(1,2);          // two ints
+
+    int x = 5;
+    fun(x);              // int&
+    fun(10);             // const int& (临时对象)
+    return 0;
+}
+  \end{lstlisting}
+
+% 30. 面向对象三大特性：封装、继承、多态
+\item \textbf{面向对象三大特性：封装、继承、多态}  
+  C++认为万事万物皆为对象，对象上有其属性和行为。具有相同性质的对象可以抽象，称为类。  
+  封装的意义：将属性和行为作为一个整体，表现生活中的事物；将属性和行为加以权限控制。  
+  封装意义一：在设计类的时候，属性和行为写在一起，表现事物。语法：\texttt{class 类名\{ 访问权限：属性 / 行为 \}}。  
+  实例化是指通过一个类创建一个对象的过程，语法：\texttt{类名 对象名}。访问对象属性或行为用点运算符：\texttt{对象名.属性 / 行为}。  
+  类中的属性和行为统称为成员，属性又称为成员属性或成员变量，行为又称为成员函数或成员方法。  
+  封装意义二：类在设计时，可以把属性和行为放在不同的权限下，加以控制。  
+  访问权限有三种：  
+  \begin{itemize}
+    \item \texttt{public} 公共权限：成员类内可以访问，类外可以访问。  
+    \item \texttt{protected} 保护权限：成员类内可以访问，类外不可以访问，子类可以访问父类中的保护内容。  
+    \item \texttt{private} 私有权限：成员类内可以访问，类外不可以访问，子类不可以访问父类中的私有内容。
+  \end{itemize}
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 继承和多态是另外两大特性。继承允许类之间形成层次关系，派生类可访问基类的非私有成员。多态提供接口的统一性，分为编译时多态（函数重载、模板）和运行时多态（虚函数）。
+    \item 封装不仅为了安全，也为了隐藏实现细节，降低模块间耦合。友元可以在必要时突破封装。
+    \item \texttt{protected} 成员在派生类中可访问，但对类外依然不可见；\texttt{private} 成员彻底隐藏，派生类也无法直接访问。
+    \item 类外不能访问私有和保护成员，但可通过公有成员函数间接操作。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+class Person {
+public:
+    string name;
+    void setName(string n) { name = n; }
+    void speak() { cout << name << " is speaking." << endl; }
+
+protected:
+    int age;          // 保护，子类可访问
+
+private:
+    double salary;    // 私有，仅类内
+};
+
+int main() {
+    Person p;
+    p.name = "Tom";            // public，类外可访问
+    p.setName("Jerry");        // public成员函数
+    p.speak();
+    // p.age = 20;             // 错误，protected不可类外访问
+    // p.salary = 5000;        // 错误，private不可访问
+    return 0;
+}
+  \end{lstlisting}
+
+% 31. struct 与 class 的区别
+\item \textbf{struct 与 class 的区别}  
+  在 C++ 中，\texttt{struct} 和 \texttt{class} 唯一的区别在于默认的访问权限不同：\texttt{struct} 默认权限为公共；\texttt{class} 默认权限为私有。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 在继承时，若不显式指定继承方式，\texttt{struct} 默认公有继承，\texttt{class} 默认私有继承。
+    \item C++ 的 \texttt{struct} 可以包含成员函数、构造函数、析构函数等，与 \texttt{class} 功能几乎完全相同，仅默认访问权限和默认继承方式不同。
+    \item 通常用 \texttt{struct} 表示简单的数据聚合（POD），用 \texttt{class} 表示具有复杂行为的类型。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+struct S {
+    int a;           // 默认public
+    void show() { cout << a << endl; }
+};
+
+class C {
+    int a;           // 默认private
+public:
+    void set(int x) { a = x; }
+    void show() { cout << a << endl; }
+};
+
+int main() {
+    S s;
+    s.a = 10;        // 可直接访问
+    s.show();
+
+    C c;
+    // c.a = 20;     // 错误，私有
+    c.set(20);
+    c.show();
+    return 0;
+}
+  \end{lstlisting}
+
+% 32. 将成员属性设置为私有的优点
+\item \textbf{将成员属性设置为私有的优点}  
+  1. 将所有成员属性设置为私有，可以自己控制读写权限（通过定义读写成员行为）。  
+  2. 对于写权限，我们可以检测数据的有效性（在写行为中加入条件判断）。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 封装的核心是隐藏数据，只暴露接口。这样可以随时改变内部实现而不影响外部代码。
+    \item 读写控制可通过 getter/setter 函数实现，例如在 setter 中检查年龄范围、过滤非法输入。
+    \item 属性私有化还能配合只读、只写或只计算属性，如只提供 getter 而不提供 setter 实现只读。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+class Student {
+private:
+    string name;
+    int age;
+
+public:
+    void setName(string n) { name = n; }
+    string getName() { return name; }
+
+    void setAge(int a) {
+        if(a >= 0 && a <= 150)
+            age = a;
+        else
+            cout << "年龄无效！" << endl;
+    }
+    int getAge() { return age; }
+};
+
+int main() {
+    Student stu;
+    stu.setName("Tom");
+    stu.setAge(20);
+    cout << stu.getName() << " " << stu.getAge() << endl;
+    stu.setAge(200);   // 输出年龄无效！
+    return 0;
+}
+  \end{lstlisting}
+
+% 33. 头文件与源文件分离
+\item \textbf{头文件与源文件分离}  
+  在 .h 头文件中加入 \texttt{\#pragma once} 用于防止头文件重复包含，同时也要加入调用的头文件，包括调用其他类的头文件。在定义类时一般只需要成员函数的声明和属性变量的声明即可；  
+  而在 .cpp 源文件中只需保留成员函数的具体实现，同时要调用同名的头文件，在定义函数时要加上作用域。语法：\texttt{返回值类型 作用域::函数名\{函数体\}}。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 防止头文件重复包含有两种常见方式：\texttt{\#pragma once}（非标准但普遍支持）和 \texttt{\#ifndef \#define \#endif}（标准方式）。后者需确保宏名唯一。
+    \item 头文件中通常只放声明，避免定义变量或函数（内联函数、模板除外），否则多个源文件包含会导致多重定义链接错误。
+    \item 作用域运算符 \texttt{::} 用于指明函数属于哪个类，定义时必须在函数名前加上 \texttt{类名::}。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+// person.h
+#pragma once
+#include <string>
+using namespace std;
+
+class Person {
+private:
+    string name;
+public:
+    void setName(string n);
+    string getName();
+};
+
+// person.cpp
+#include "person.h"
+void Person::setName(string n) {
+    name = n;
+}
+string Person::getName() {
+    return name;
+}
+
+// main.cpp
+#include "person.h"
+int main() {
+    Person p;
+    p.setName("Alice");
+    return 0;
+}
+  \end{lstlisting}
+
+% 34. 构造函数与析构函数
+\item \textbf{构造函数与析构函数}  
+  对象的初始化和清理是两个重要的安全问题：  
+  1. 一个对象或者变量没有初始状态，对其使用后果是未知。  
+  2. 同样的使用完一个对象或变量，没有及时清理，也会造成一定的安全问题。  
+  C++ 使用构造函数和析构函数解决上述问题，这两个函数会被编译器自动调用，完成对象初始化和清理工作。对象的初始化和清理工作是编译器强制要求完成的，若不提供构造和析构，编译器会提供，但编译器提供的构造函数和析构函数是空实现。  
+  构造函数主要作用在于创建对象时为对象的成员属性赋值，构造函数由编译器自动调用，无需手动调用；析构函数主要作用在于对象销毁前系统自动调用，执行一些清理工作。  
+
+  构造函数语法：\texttt{类名()\{\}}  
+  1. 构造函数定义时不需要返回值类型，没有返回值，也不用写 \texttt{void}。  
+  2. 函数名称与类名相同。  
+  3. 构造函数可以有参数，因此可以发生重载。  
+  4. 程序在调用对象时会自动调用构造，无须手动调用，且只会调用一次。  
+
+  析构函数语法：\texttt{\~类名()\{\}}  
+  1. 析构函数定义时不需要返回值类型，没有返回值，也不用写 \texttt{void}。  
+  2. 函数名称与类名相同，在名称前加上符号 \texttt{\~}。  
+  3. 析构函数不可以有参数，因此不可以发生重载。  
+  4. 程序在对象销毁前会自动调用析构，无须手动调用，且只会调用一次。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 构造和析构的调用时机：全局对象在 \texttt{main} 之前构造，程序结束时析构；局部对象在进入作用域时构造，离开作用域时析构；动态对象（\texttt{new}）需手动 \texttt{delete} 才会调用析构。
+    \item 编译器提供的默认构造函数是无参空实现，如果类内有 const 成员或引用类型，必须用户自定义构造函数初始化。
+    \item 析构函数通常用于释放资源（堆内存、文件句柄等），若类中没有资源管理，可不显式定义。
+    \item 构造函数可以被重载，但析构函数唯一。构造函数可以设置为 \texttt{private} 或 \texttt{protected} 用于控制对象创建方式（如单例模式）。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+class Test {
+public:
+    Test() { cout << "构造函数" << endl; }
+    ~Test() { cout << "析构函数" << endl; }
+};
+
+int main() {
+    Test t;            // 自动调用构造
+    // 离开作用域时自动调用析构
+
+    Test* p = new Test; // 构造
+    delete p;           // 手动调用析构
+    return 0;
+}
+  \end{lstlisting}
+
+% 35. 构造函数分类与调用方式
+\item \textbf{构造函数分类与调用方式}  
+  构造函数有两种分类方式：  
+  1. 按参数分为：有参构造（默认构造）和无参构造。  
+  2. 按类型分为：普通构造和拷贝构造。  
+  拷贝构造语法：\texttt{类名(const 同一个类名 \& 对象名)\{\}} 用于将同类的属性拷贝到当前类，复制属性语法：\texttt{属性名 = 传入对象名.同一属性名}。  
+
+  构造函数有三种调用方式：  
+  1. 括号法：  
+     \begin{itemize}
+       \item 默认构造函数调用：\texttt{类名 对象名}
+       \item 有参构造函数调用：\texttt{类名 对象名(参数值)}
+       \item 拷贝构造函数调用：\texttt{类名 对象名(拷贝对象名)}
+     \end{itemize}
+     注意：调用默认构造函数时不要加 \texttt{()}，会被编译器误判为函数声明。  
+  2. 显示法：  
+     \begin{itemize}
+       \item 默认构造函数调用：\texttt{类名 对象名}
+       \item 有参构造函数调用：\texttt{类名 对象名 = 构造函数名(参数值)}
+       \item 拷贝构造函数调用：\texttt{类名 对象名 = 构造函数名(拷贝对象名)}
+     \end{itemize}
+     注意：单独使用 \texttt{构造函数名(参数值)} 所构造的对象称为匿名对象，特点为当前行执行结束后，系统会立即回收匿名对象；不要利用拷贝构造函数初始化匿名对象，编译器会认为 \texttt{构造函数名(拷贝对象名)} 等价于不加括号的形式，即 \texttt{构造函数名 拷贝对象名}，会被误判为重复声明对象。  
+  3. 隐式转换法：  
+     \begin{itemize}
+       \item 有参构造函数调用：\texttt{类名 对象名 = 参数值}
+       \item 拷贝构造函数调用：\texttt{类名 对象名 = 拷贝对象名}
+     \end{itemize}
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 拷贝构造函数的参数必须为引用，如果传值会引发无限递归（因为传值又要调用拷贝构造）。
+    \item 隐式转换法实际上利用了构造函数的隐式类型转换，可用 \texttt{explicit} 关键字禁止，防止意外转换。
+    \item 匿名对象生命周期很短，常用于临时传递或函数返回值优化。
+    \item C++11 起支持列表初始化：\texttt{类名 对象名\{参数值\}}，可避免窄化转换等。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+class Person {
+public:
+    string name;
+    int age;
+    Person() { cout << "无参构造" << endl; }
+    Person(string n, int a) : name(n), age(a) { cout << "有参构造" << endl; }
+    Person(const Person& p) { name = p.name; age = p.age; cout << "拷贝构造" << endl; }
+};
+
+int main() {
+    // 括号法
+    Person p1;                 // 无参构造
+    Person p2("Tom",20);       // 有参构造
+    Person p3(p2);             // 拷贝构造
+    // Person p4();            // 注意：这不是对象，是函数声明
+
+    // 显示法
+    Person p5 = Person("Jerry",25); // 有参构造
+    Person p6 = Person(p5);         // 拷贝构造
+    Person("Alice",30);              // 匿名对象，立即析构
+
+    // 隐式转换法
+    Person p7 = {"Bob",22};   // C++11列表初始化，等价有参构造
+    Person p8 = p7;           // 拷贝构造
+    return 0;
+}
+  \end{lstlisting}
+
+% 36. 拷贝构造函数的调用时机
+\item \textbf{拷贝构造函数的调用时机}  
+  C++ 中拷贝构造函数调用时机通常有三种情况：  
+  1. 使用一个已经创建完毕的对象来初始化一个新对象。  
+  2. 值传递的方式给函数参数传值。  
+  3. 以值方式返回局部对象。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 第2种情况：当函数参数是对象类型（非引用）时，实参到形参会调用拷贝构造。
+    \item 第3种情况：函数返回局部对象时，会调用拷贝构造生成一个临时对象作为返回值。现代编译器可能进行返回值优化（RVO/NRVO），省略拷贝构造，但不应该依赖此优化。
+    \item 如果类没有显式定义拷贝构造，编译器会生成一个执行浅拷贝的默认拷贝构造。对于含有指针成员的类，需注意深拷贝。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+class Test {
+public:
+    Test() { cout << "构造" << endl; }
+    Test(const Test& t) { cout << "拷贝构造" << endl; }
+    ~Test() { cout << "析构" << endl; }
+};
+
+void func1(Test t) {          // 值传递，拷贝
+    cout << "func1" << endl;
+}
+
+Test func2() {
+    Test t;
+    return t;                 // 返回值，可能拷贝
+}
+
+int main() {
+    Test t1;
+    Test t2(t1);              // 1. 初始化新对象，拷贝
+
+    func1(t1);                // 2. 值传递，拷贝
+
+    Test t3 = func2();        // 3. 返回局部对象，可能拷贝
+    return 0;
+}
+  \end{lstlisting}
+
+% 37. 默认构造函数与拷贝构造的生成规则
+\item \textbf{默认构造函数与拷贝构造的生成规则}  
+  默认情况下，C++ 编译器至少给一个类添加 3 个函数：  
+  1. 默认构造函数（无参，函数体为空）。  
+  2. 默认析构函数（无参，函数体为空）。  
+  3. 默认拷贝构造函数，对所有属性进行值拷贝。  
+
+  构造函数调用规则如下：  
+  1. 如果用户定义有参构造函数，C++ 不再提供默认无参构造，但是会提供默认拷贝构造。  
+  2. 如果用户定义拷贝构造函数，C++ 不再提供其他构造函数。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 如果类内包含 const 成员、引用成员或没有默认构造的类类型成员，编译器生成的默认构造函数会被删除（C++11 起表现为不可用）。
+    \item 使用 \texttt{=default} 可以显式要求编译器生成默认版本，\texttt{=delete} 可以禁止生成特定函数。
+    \item 移动构造函数和移动赋值运算符（C++11）也是编译器在某些条件下可生成的默认特殊成员函数。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+class A {
+public:
+    A(int x) {}   // 有参构造，默认无参不再生成
+};
+
+class B {
+public:
+    B() = default;           // 显式要求默认构造
+    B(const B&) = delete;    // 禁止拷贝构造
+};
+
+int main() {
+    // A a;                  // 错误，无默认构造
+    A a2(10);                 // OK
+
+    B b1;
+    // B b2(b1);             // 错误，拷贝构造被delete
+    return 0;
+}
+  \end{lstlisting}
+
+% 38. 浅拷贝与深拷贝
+\item \textbf{浅拷贝与深拷贝}  
+  浅拷贝是指简单的赋值拷贝操作；深拷贝是指在堆区重新申请空间进行拷贝操作。  
+  析构代码可用于将堆区开辟的内存进行释放，按照先进后出规则。  
+  编译器提供的默认拷贝构造函数使用浅拷贝，浅拷贝会带来堆区的内存重复释放，可通过深拷贝来解决。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 浅拷贝问题典型场景：类中包含指针成员，并动态分配内存，默认拷贝构造简单复制指针值，导致两个对象指向同一内存，析构时重复释放。
+    \item 深拷贝需要在拷贝构造函数中为新对象分配独立内存，并复制原对象的数据内容。
+    \item 除了拷贝构造，还需考虑拷贝赋值运算符，也要实现深拷贝（或使用现代 C++ 的资源管理技巧，如智能指针）。
+    \item 遵循“三/五法则”：若需要自定义析构函数、拷贝构造或拷贝赋值中的任何一个，通常三者都需要自定义（或使用 \texttt{=default}）。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+#include <cstring>
+using namespace std;
+
+class String {
+private:
+    char* str;
+public:
+    String(const char* s) {
+        str = new char[strlen(s)+1];
+        strcpy(str, s);
+    }
+    // 深拷贝构造
+    String(const String& other) {
+        str = new char[strlen(other.str)+1];
+        strcpy(str, other.str);
+    }
+    // 深拷贝赋值
+    String& operator=(const String& other) {
+        if(this == &other) return *this;
+        delete[] str;
+        str = new char[strlen(other.str)+1];
+        strcpy(str, other.str);
+        return *this;
+    }
+    ~String() { delete[] str; }
+    void print() { cout << str << endl; }
+};
+
+int main() {
+    String s1("Hello");
+    String s2(s1);      // 深拷贝，s2独立内存
+    s2.print();
+    return 0;
+}
+  \end{lstlisting}
+
+% 39. 初始化列表
+\item \textbf{初始化列表}  
+  C++ 提供了初始化列表语法，用来初始化属性。语法：\texttt{构造函数():属性1(值1),属性2(值2),…\{\}}。如果想让属性值可变，可采用形参变量，语法为：\texttt{构造函数(变量类型 形参1，变量类型 形参2，…):属性1(参数变量1)，属性2(参数变量2)，…}。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 初始化列表的初始化顺序由成员在类中声明的顺序决定，而不是列表中的顺序。应保持两者一致，避免误解。
+    \item 对于 \texttt{const} 成员、引用成员和没有默认构造函数的类类型成员，必须在初始化列表中进行初始化（不能在构造函数体内赋值）。
+    \item 初始化列表执行时机早于构造函数体，可以避免一次默认构造再加一次赋值，效率更高。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+class Example {
+private:
+    const int a;
+    int& b;
+    int c;
+public:
+    Example(int x, int& y) : a(10), b(y), c(x) { // 初始化列表
+        // a = 20; 错误，const成员不能赋值
+    }
+    void show() {
+        cout << a << " " << b << " " << c << endl;
+    }
+};
+
+int main() {
+    int val = 5;
+    Example ex(3, val);
+    ex.show();           // 10 5 3
+    return 0;
+}
+  \end{lstlisting}
+
+% 40. 对象成员（组合）
+\item \textbf{对象成员（组合）}  
+  C++ 类中的成员可以是另一个类的对象，称该成员为对象成员。  
+  当其他类对象作为本类成员，构造时先构造类对象，再构造自身；析构的顺序与构造相反。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 对象成员的构造顺序取决于它们在类中的声明顺序，与初始化列表中的顺序无关。
+    \item 如果对象成员的类没有默认构造函数，则必须在初始化列表中显式调用其有参构造。
+    \item 组合关系体现了“has-a”关系，是面向对象复用的重要方式。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+class Birthday {
+public:
+    Birthday(int y, int m, int d) : year(y), month(m), day(d) {
+        cout << "Birthday构造" << endl;
+    }
+    ~Birthday() { cout << "Birthday析构" << endl; }
+    void show() { cout << year << "-" << month << "-" << day; }
+private:
+    int year, month, day;
+};
+
+class Person {
+private:
+    string name;
+    Birthday birth;    // 对象成员
+public:
+    Person(string n, int y, int m, int d) : name(n), birth(y,m,d) {
+        cout << "Person构造" << endl;
+    }
+    ~Person() { cout << "Person析构" << endl; }
+    void show() { cout << name << " "; birth.show(); cout << endl; }
+};
+
+int main() {
+    Person p("Tom",2000,5,10);
+    p.show();
+    // 析构顺序：先Person后Birthday
+    return 0;
+}
+  \end{lstlisting}
+
+% 41. 静态成员
+\item \textbf{静态成员}  
+  静态成员就是在成员变量和成员函数前加上关键字 \texttt{static}，称为静态成员。  
+  静态成员分为：  
+  1. 静态成员变量：所有对象共享同一份数据（任何一个对象修改变量值，其他对象的变量值也会修改）；在编译阶段分配内存（全局区）；类内声明，类外初始化（必须有初始值）。声明语法：\texttt{static 数据类型 变量名}；初始化语法：\texttt{数据类型 作用域类名::变量名 = 变量值}。  
+     注意：  
+     \begin{itemize}
+       \item 静态成员变量不属于某个对象，有两种访问方式：通过对象进行访问（\texttt{对象名.属性名}）和通过类名进行访问（\texttt{类名::属性名}）。  
+       \item 静态成员变量也是有访问权限的，类外访问不到私有静态成员变量。
+     \end{itemize}
+  2. 静态成员函数：所有对象共享同一个函数；静态成员函数只能访问静态成员变量，不可以访问非静态成员变量，因为无法区分对哪个对象进行操作。  
+     注意：  
+     \begin{itemize}
+       \item 静态成员函数有两种访问方式：通过对象进行访问（\texttt{对象名.函数名}）和通过类名进行访问（\texttt{类名::函数名}）。  
+       \item 静态成员函数也是有访问权限的，类外访问不到私有静态成员函数。
+     \end{itemize}
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 静态常量整型成员可以在类内直接初始化（如 \texttt{static const int size = 10;}），其他类型仍需类外定义。
+    \item 静态成员函数不能是 \texttt{const}（因为 \texttt{const} 修饰的是 \texttt{this}，静态函数无 \texttt{this}）、不能是虚函数、不能是 \texttt{volatile}。
+    \item 静态成员可以通过类名直接调用，不依赖于对象，因此可以在对象不存在时使用。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+class Account {
+private:
+    static double rate;       // 声明
+public:
+    static void setRate(double r) { rate = r; }
+    static double getRate() { return rate; }
+};
+
+double Account::rate = 0.05;  // 定义并初始化
+
+int main() {
+    // 通过类名访问
+    cout << Account::getRate() << endl;
+    Account::setRate(0.06);
+    cout << Account::getRate() << endl;
+
+    // 通过对象访问
+    Account a1, a2;
+    cout << a1.getRate() << " " << a2.getRate() << endl; // 相同
+    return 0;
+}
+  \end{lstlisting}
+
+% 42. 类对象内存与 this 指针
+\item \textbf{类对象内存与 this 指针}  
+  在 C++ 中，类内的成员变量和成员函数分开存储，只有非静态成员变量才属于类的对象上。非静态成员函数也不属于类的对象上，每一个非静态成员函数只会产生一份函数实例，即多个同类型的对象会共用一块代码。  
+  空对象占用的内存空间大小为 1 个字节，因为 C++ 编译器会给每个空对象也分配一个字节空间，以区分空对象占内存的位置。  
+  C++ 通过提供特殊的对象指针 \texttt{this} 指针使非静态成员函数能够区分哪个对象调用函数。\texttt{this} 指针指向被调用的成员函数所属的对象（谁调用指向谁）。\texttt{this} 指针是隐含每一个非静态成员函数内的一种指针；\texttt{this} 指针不需要定义，直接使用即可。  
+
+  \texttt{this} 指针的用途包括：  
+  1. 当形参和成员变量同名时，可用 \texttt{this} 指针来区分，例如：\texttt{class Person\{public: Person(int age)\{this->age = age;\} private: int age;\}}。  
+  2. 在类的非静态成员函数中返回对象本身，可使用 \texttt{return *this}，定义函数时返回类型需用引用形式，即 \texttt{类名\&}，特别适用于链式编程；如果用值的方式返回则会产生一个新的对象。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item \texttt{this} 指针的类型是 \texttt{类名 * const}，即指针本身不可修改（不能指向其他对象），但指向的内容可以修改（除非函数是 \texttt{const} 成员函数，此时类型为 \texttt{const 类名 * const}，内容也不能改）。
+    \item 空对象大小为 1 是为了确保不同对象有唯一地址，方便指针比较等操作。
+    \item 成员函数不占对象内存是因为它们存储在代码段，通过 \texttt{this} 区分调用对象。这也体现了 C++ 的内存布局高效性。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+class Empty {};
+
+class Person {
+private:
+    int age;
+public:
+    Person(int age) {
+        this->age = age;      // 区分同名形参
+    }
+    Person& addAge(int x) {
+        this->age += x;
+        return *this;         // 返回对象本身，支持链式
+    }
+    void show() { cout << age << endl; }
+};
+
+int main() {
+    cout << sizeof(Empty) << endl;      // 1
+
+    Person p(10);
+    p.addAge(5).addAge(3).show();       // 18
+    return 0;
+}
+  \end{lstlisting}
+
+% 43. 空指针调用成员函数
+\item \textbf{空指针调用成员函数}  
+  C++ 中空指针也可以调用成员函数，但要注意有没有用到 \texttt{this} 指针。若用到 \texttt{this} 指针，需要加以判断保证代码的健壮性。C++ 中成员函数在调用成员属性时会默认在成员名前加上 \texttt{this} 指针，即：\texttt{属性名} 等价于 \texttt{this->属性名}。为解决这种问题，常在调用函数体前加上以下代码：\texttt{if (this == NULL) \{ return; \}}。  
+  空指针语法：\texttt{类名 * 指针名 = NULL}。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 静态成员函数没有 \texttt{this} 指针，可以被空指针安全调用（只要不访问非静态成员）。
+    \item 更好的做法是在调用成员函数前确保指针非空，而不是在函数内部检查，因为检查会掩盖调用者的错误。
+    \item 在 C++11 中推荐使用 \texttt{nullptr} 表示空指针，避免与整数 0 混淆。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+class Test {
+public:
+    void func1() { cout << "func1" << endl; }          // 未使用this
+    void func2() { cout << "age = " << age << endl; }  // 使用this->age
+    void safeFunc() {
+        if(this == nullptr) {
+            cout << "空指针调用，返回" << endl;
+            return;
+        }
+        cout << "age = " << age << endl;
+    }
+private:
+    int age = 10;
+};
+
+int main() {
+    Test* p = nullptr;
+    p->func1();            // OK，未访问成员变量
+    // p->func2();         // 崩溃，访问了成员变量
+    p->safeFunc();         // 安全处理，输出提示并返回
+    return 0;
+}
+  \end{lstlisting}
+
+% 44. 常函数与常对象
+\item \textbf{常函数与常对象}  
+  常函数：成员函数后加 \texttt{const} 修饰后称之为常函数；常函数内不可以修改成员属性；成员属性声明加关键字 \texttt{mutable} 后，在常函数中依然可以修改。  
+  语法：\texttt{返回数据类型 函数名() const \{函数体；\}}；\texttt{mutable 变量类型 变量名}。  
+  注意：\texttt{this} 指针的本质是指针常量，指针的指向不可以修改；在成员函数后面加 \texttt{const}，修饰的是 \texttt{this} 指针，让指针指向的值也不可以修改。  
+
+  常对象：声明对象前加 \texttt{const} 修饰后称之为常对象；常对象只能调用常函数；常对象不可以修改普通成员变量，除非加上 \texttt{mutable}；常对象不可以调用普通成员函数，因为普通成员函数可以修改属性。  
+  语法：\texttt{const 类名 对象名}。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 常函数可以重载普通函数，对于 \texttt{const} 对象会调用 \texttt{const} 版本。
+    \item \texttt{mutable} 常用于需要内部状态但不影响对象逻辑常性的成员，如引用计数、缓存标志。
+    \item 常对象只能调用常函数，确保了对象不被意外修改。如果常函数内确实需要修改某些成员，应使用 \texttt{mutable} 或考虑设计是否合理。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+class Demo {
+private:
+    int value;
+    mutable int accessCount;   // 在常函数中可修改
+public:
+    Demo(int v) : value(v), accessCount(0) {}
+    void show() const {
+        accessCount++;          // mutable允许修改
+        cout << value << " (访问次数:" << accessCount << ")" << endl;
+    }
+    void modify(int v) {        // 普通函数
+        value = v;
+    }
+};
+
+int main() {
+    const Demo d(10);            // 常对象
+    d.show();                    // 调用常函数
+    // d.modify(20);             // 错误，常对象不能调用普通函数
+
+    Demo e(5);
+    e.modify(15);                // 普通对象可以调用
+    e.show();
+    return 0;
+}
+  \end{lstlisting}
+
+% 45. 类外定义成员函数
+\item \textbf{类外定义成员函数}  
+  类外写成员函数只需在类内声明，类外在函数名前加上作用域类名，语法：\texttt{返回值类型 作用域::函数名（参数列表）\{ \}}。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 类外定义时，返回值类型必须与声明一致，且函数名前必须加 \texttt{类名::}。
+    \item 如果在类内声明时使用了默认参数，则类外定义时不能再指定默认参数（只能指定一次）。
+    \item 对于模板类，成员函数通常定义在头文件中（或使用 export 关键字，但很少用）。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+// MyClass.h
+#pragma once
+class MyClass {
+public:
+    void func(int x);
+};
+
+// MyClass.cpp
+#include "MyClass.h"
+#include <iostream>
+void MyClass::func(int x) {   // 作用域限定
+    std::cout << x << std::endl;
+}
+
+// main.cpp
+#include "MyClass.h"
+int main() {
+    MyClass obj;
+    obj.func(10);
+    return 0;
+}
+  \end{lstlisting}
+
+% 46. 友元
+\item \textbf{友元}  
+  在程序里有些类的私有属性想让类外一些特殊的函数或者类进行访问，需要通过友元实现；友元的目的就是让一些函数或者类访问另一个类中私有成员。友元的关键字为 \texttt{friend}，友元有三种实现方式：  
+  1. 全局函数做友元。  
+  2. 类做友元。  
+  3. 类中的成员函数做友元。  
+
+  全局函数做友元：在被访问的类的定义时在最上方加上 \texttt{friend 返回值类型 全局函数名(参数列表);}。  
+  类做友元：在被访问类定义时在最上方加上 \texttt{friend class 访问类名;}。  
+  成员函数做友元：在被访问类定义时在最上方加上 \texttt{friend 返回值类型 作用域访问类名::成员函数名(参数列表);}。  
+
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 友元关系是单向的，不能传递（A 是 B 的友元，B 是 C 的友元，不能推出 A 是 C 的友元）。
+    \item 友元不能被继承。
+    \item 友元破坏了封装性，应谨慎使用，通常在运算符重载、迭代器、测试工具等场景下使用。
+    \item 类做友元时，友元类的所有成员函数都可以访问原始类的私有成员。若只想让某个成员函数做友元，需特别声明。
+    \item 声明友元时，函数或类必须已经声明或定义（前向声明有时是必要的）。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+class B;   // 前向声明
+
+class A {
+private:
+    int secret;
+public:
+    A(int s) : secret(s) {}
+    // 全局函数做友元
+    friend void showSecret(const A& a);
+    // 类B做友元
+    friend class B;
+    // 成员函数做友元（需要B的定义）
+    friend void B::accessA(const A& a);
+};
+
+class B {
+public:
+    void accessA(const A& a) {
+        cout << "B accessing secret: " << a.secret << endl;
+    }
+};
+
+void showSecret(const A& a) {
+    cout << "Global friend: " << a.secret << endl;
+}
+
+int main() {
+    A obj(42);
+    showSecret(obj);          // 全局友元
+
+    B b;
+    b.accessA(obj);           // 类B的成员函数访问
+    return 0;
+}
+  \end{lstlisting}
+
+% 47. 运算符重载概念
+\item \textbf{运算符重载概念}  
+  对已有的运算符重新进行定义，赋予其另一种功能，以适应不同的数据类型。对于内置数据类型，编译器知道如何进行运算。运算符重载也可以发生函数重载；对于内置的数据类型的表达式的运算符是不可以改变的，且不要滥用运算符重载。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 运算符重载本质是函数重载，可以定义为成员函数或全局函数（有时需要友元）。
+    \item 并非所有运算符都能重载，如 \texttt{::}、\texttt{.*}、\texttt{.}、\texttt{?:}、\texttt{sizeof}、\texttt{typeid} 等不能重载。
+    \item 重载应保持原运算符的语义（如 + 应表示加法），避免滥用导致代码难以理解。
+    \item 某些运算符（如赋值 \texttt{=}、下标 \texttt{[]}、调用 \texttt{()}、成员访问 \texttt{->}）必须重载为成员函数。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+class Complex {
+private:
+    double real, imag;
+public:
+    Complex(double r=0, double i=0) : real(r), imag(i) {}
+    // 成员函数重载+
+    Complex operator+(const Complex& other) const {
+        return Complex(real + other.real, imag + other.imag);
+    }
+    void show() { cout << real << "+" << imag << "i" << endl; }
+};
+
+int main() {
+    Complex c1(1,2), c2(3,4);
+    Complex c3 = c1 + c2;      // 调用operator+
+    c3.show();                  // 4+6i
+    return 0;
+}
+  \end{lstlisting}
+
+% 48. 加号运算符重载
+\item \textbf{加号运算符重载}  
+  作用：实现两个自定义数据类型相加的运算；可以通过成员函数或全局函数重载加号运算符。  
+  1. 通过成员函数重载加号运算符语法：  
+     \texttt{类名 operator+ (类名 \&对象别名) \{ 类名 temp； temp.属性A = this->属性A + 对象别名.属性A； temp.属性B = this->属性B + 对象别名.属性B； return temp； \}}  
+  2. 通过全局函数重载加号运算符语法：  
+     \texttt{类名 operator+ (类名 \&对象1别名, 类名 \&对象2别名) \{ 类名 temp； temp.属性A = 对象1别名.属性A + 对象2别名.属性A； temp.属性B = 对象1别名.属性B + 对象2别名.属性B； return temp； \}}  
+  注意：成员函数重载的本质调用为 \texttt{类名 temp = 对象名1.operator+（对象名2）}；全局函数重载的本质调用为 \texttt{类名 temp = operator+（对象名1，对象名2）}。  
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 返回类型建议使用值返回（而非引用），因为返回的是局部对象，不能返回引用。
+    \item 若希望支持连续相加（如 a+b+c），返回值应为类类型本身（非 void）。
+    \item 当需要访问私有成员时，全局函数版本可声明为友元。
+    \item 注意运算符重载的优先级和结合性保持原运算符特性。
+    \item 可以重载为支持不同类型相加（如类 + int），通过参数类型体现。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+class Point {
+private:
+    int x, y;
+public:
+    Point(int x=0, int y=0) : x(x), y(y) {}
+    // 成员函数重载+
+    Point operator+(const Point& p) const {
+        return Point(x + p.x, y + p.y);
+    }
+    // 全局函数重载+（声明为友元可访问私有）
+    friend Point operator+(const Point& p1, const Point& p2);
+    void show() { cout << "(" << x << "," << y << ")" << endl; }
+};
+
+// 全局函数重载+
+Point operator+(const Point& p1, const Point& p2) {
+    return Point(p1.x + p2.x, p1.y + p2.y);
+}
+
+int main() {
+    Point p1(1,2), p2(3,4);
+    Point p3 = p1 + p2;      // 调用成员函数或全局函数
+    p3.show();                // (4,6)
+    return 0;
+}
+  \end{lstlisting}
+
+% 49. 左移运算符重载
+\item \textbf{左移运算符重载}  
+  作用：可以输出自定义数据类型；可以通过全局函数重载左移运算符。  
+  1. 一般不通过成员函数重载左移运算符，因为无法实现 \texttt{cout} 在左侧。  
+  2. 只能通过全局函数重载左移运算符，语法：  
+     \texttt{void operator<< (ostream\& cout，类名 \&对象别名) \{ cout << 对象名.属性1 << 对象名.属性2； \}}  
+     注意此时在调用时由于不返回值，故采用 \texttt{cout << 对象名 << endl;} 会报错，解决方法为将重载语法修改为：  
+     \texttt{ostream \& operator<< (ostream \& cout，类名 \&对象别名) \{ cout << 对象名.属性1 << 对象名.属性2； return cout； \}}  
+     如果需要访问私有属性，可以通过友元实现。  
+
+  \texttt{cout} 属于标准输出流对象且全局只能有一个，其类型为 \texttt{ostream}；\texttt{cin} 属于标准输入流对象且全局只能有一个，其类型为 \texttt{istream}，对于其他类型可通过右键选中转到定义查看。  
+
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 左移运算符重载必须返回 \texttt{ostream\&} 才能支持链式输出（如 \texttt{cout << a << b}）。
+    \item 第一个参数必须是 \texttt{ostream\&} 引用，不能是值传递（因为 \texttt{ostream} 禁止拷贝）。
+    \item 第二个参数通常传 \texttt{const} 引用（如果只读），以支持常对象输出。
+    \item 若需要输出私有成员，可将全局函数声明为类的友元。
+    \item 类似的，可以重载右移运算符 \texttt{>>} 用于输入。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+class Point {
+private:
+    int x, y;
+public:
+    Point(int x=0, int y=0) : x(x), y(y) {}
+    friend ostream& operator<<(ostream& os, const Point& p);
+};
+
+ostream& operator<<(ostream& os, const Point& p) {
+    os << "(" << p.x << "," << p.y << ")";
+    return os;
+}
+
+int main() {
+    Point p(3,4);
+    cout << p << endl;          // 输出 (3,4)
+    return 0;
+}
+  \end{lstlisting}
+
+% 50. 递增运算符重载
+\item \textbf{递增运算符重载}  
+  作用：实现自己的整型数据；\texttt{++} 运算符分为前置和后置两种：  
+  1. 实现重载前置 \texttt{++} 运算符语法：  
+     \texttt{MyInteger\& operator++() \{ num++; return *this; \}}  
+     之所以返回引用而不是值是为了一直对一个数据进行运算。  
+  2. 实现重载后置 \texttt{++} 运算符语法：  
+     \texttt{MyInteger operator++(int) \{ MyInteger temp = *this； num++; return temp; \}}  
+     此处参数列表中的 \texttt{int} 为占位参数，可以用于区分前置和后置递增，但不能用其他内置类型占位。注意后置递增返回的是值，若返回引用由于 \texttt{temp} 是个局部对象当函数执行后会被释放，再次调用会造成非法引用。  
+
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 前置 \texttt{++} 返回引用，允许连续前置自增（如 \texttt{++++a}）且符合内置类型语义。
+    \item 后置 \texttt{++} 返回值，且参数 \texttt{int} 仅用于区分，函数体中不适用该参数值。
+    \item 后置版本通常通过创建临时对象、自增原对象、返回临时对象来实现，效率略低于前置版本。
+    \item 递减运算符 \texttt{--} 的重载类似。
+    \item 自定义类型应尽量模仿内置类型的行为，如前置返回引用，后置返回值。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+using namespace std;
+
+class MyInteger {
+    friend ostream& operator<<(ostream& os, const MyInteger& m);
+private:
+    int num;
+public:
+    MyInteger(int n=0) : num(n) {}
+    // 前置++
+    MyInteger& operator++() {
+        ++num;
+        return *this;
+    }
+    // 后置++
+    MyInteger operator++(int) {
+        MyInteger temp = *this;
+        ++num;
+        return temp;
+    }
+};
+
+ostream& operator<<(ostream& os, const MyInteger& m) {
+    os << m.num;
+    return os;
+}
+
+int main() {
+    MyInteger a(5);
+    cout << ++a << endl;        // 6 (前置)
+    cout << a++ << endl;        // 6 (后置返回旧值)
+    cout << a << endl;          // 7
+    return 0;
+}
+  \end{lstlisting}
+
+% 51. 赋值运算符重载
+\item \textbf{赋值运算符重载}  
+  C++ 编译器至少给一个类添加 4 个函数：  
+  1. 默认构造函数（无参，函数体为空）  
+  2. 默认析构函数（无参，函数体为空）  
+  3. 默认拷贝构造函数，对属性进行值拷贝  
+  4. 赋值运算符 \texttt{operator=}，对属性进行值拷贝  
+
+  如果类中有属性指向堆区，做赋值操作时也会出现深浅拷贝问题。  
+
+  赋值运算符重载语法（深拷贝实现）：  
+  \begin{lstlisting}[language=C++]
+void operator=(类名 &对象别名) {
+    if (赋值属性名 != NULL) {
+        delete 赋值属性名;
+        赋值属性名 = NULL;
+    }
+    赋值属性名 = new 数据类型(*对象名.赋值属性名);
+}
+  \end{lstlisting}
+  此处赋值属性用指针类型。先判断是否有属性在堆区，若有先释放干净然后再深拷贝。  
+
+  内置的赋值运算符支持连等运算，为实现相同功能，将赋值运算符重载语法修改为：  
+  \begin{lstlisting}[language=C++]
+类名& operator=(类名 &对象别名) {
+    if (赋值属性名 != NULL) {
+        delete 赋值属性名;
+        赋值属性名 = NULL;
+    }
+    赋值属性名 = new 数据类型(*对象名.赋值属性名);
+    return *this;
+}
+  \end{lstlisting}
+
+  \textcolor{blue}{\textbf{补充：}} 
+  \begin{itemize}
+    \item 默认赋值运算符执行浅拷贝（逐字节拷贝），当类管理动态资源时，会导致多个对象的指针指向同一内存，析构时重复释放。
+    \item 重载赋值运算符必须考虑自赋值（\texttt{a = a}）的情况，上述代码中若自赋值，会先删除自身内存再重新分配，导致数据丢失甚至崩溃。安全写法应先判断地址是否相同：\texttt{if (this == \&对象别名) return *this;}。
+    \item 返回值类型应为 \texttt{类名\&}，以支持连续赋值（如 \texttt{a = b = c}）且符合内置类型语义。
+    \item 异常安全：\texttt{new} 可能失败抛出异常，若在释放原内存后 \texttt{new} 失败，对象将处于无效状态。更好的做法是先创建临时副本，再交换指针（copy-and-swap 惯用法）。
+    \item 遵循“三/五法则”：若需要自定义析构函数、拷贝构造函数或拷贝赋值运算符中的任何一个，通常三者都需要自定义（或使用 \texttt{=default}）。
+    \item C++11 起还可重载移动赋值运算符（\texttt{operator=(类名\&\&)}）以支持移动语义，提升效率。
+    \item 赋值运算符不能是静态成员函数或友元函数，必须重载为成员函数。
+  \end{itemize}
+  \textbf{示例：}
+  \begin{lstlisting}[language=C++]
+#include <iostream>
+#include <cstring>
+using namespace std;
+
+class String {
+private:
+    char* str;
+public:
+    String(const char* s = "") {
+        str = new char[strlen(s)+1];
+        strcpy(str, s);
+    }
+    // 拷贝构造（深拷贝）
+    String(const String& other) {
+        str = new char[strlen(other.str)+1];
+        strcpy(str, other.str);
+    }
+    // 赋值运算符重载（深拷贝+自赋值检查+返回引用）
+    String& operator=(const String& other) {
+        if(this == &other) return *this;   // 自赋值检查
+        delete[] str;                       // 释放原有资源
+        str = new char[strlen(other.str)+1];
+        strcpy(str, other.str);
+        return *this;                       // 返回引用支持连续赋值
+    }
+    ~String() { delete[] str; }
+    void print() { cout << str << endl; }
+};
+
+int main() {
+    String s1("Hello");
+    String s2("World");
+    s2 = s1;                // 赋值
+    s2.print();             // Hello
+
+    s1 = s1;                // 自赋值，安全
+
+    String s3;
+    s3 = s2 = s1;           // 连续赋值
+    s3.print();             // Hello
+    return 0;
+}
+  \end{lstlisting}
+
+\end{enumerate}
+\end{document}
